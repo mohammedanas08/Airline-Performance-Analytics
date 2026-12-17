@@ -1,0 +1,152 @@
+table _Measures
+
+	measure 'Total Flights' = COUNTROWS ( Flights )
+		formatString: #,0
+		displayFolder: 1 Volume
+
+	measure 'Operated Flights' = SUM ( Flights[operated] )
+		formatString: #,0
+		displayFolder: 1 Volume
+
+	measure 'Delayed Flights' = CALCULATE ( COUNTROWS ( Flights ), Flights[is_delayed] = 1 )
+		formatString: #,0
+		displayFolder: 1 Volume
+
+	measure 'On-Time Flights' = [Operated Flights] - [Delayed Flights]
+		formatString: #,0
+		displayFolder: 1 Volume
+
+	measure 'Cancelled Flights' = SUM ( Flights[cancelled] )
+		formatString: #,0
+		displayFolder: 1 Volume
+
+	measure 'Diverted Flights' = SUM ( Flights[diverted] )
+		formatString: #,0
+		displayFolder: 1 Volume
+
+	measure 'OTP %' = DIVIDE ( [On-Time Flights], [Operated Flights] )
+		formatString: 0.0%
+		displayFolder: 2 KPIs
+
+	measure 'Delay Rate %' = DIVIDE ( [Delayed Flights], [Operated Flights] )
+		formatString: 0.0%
+		displayFolder: 2 KPIs
+
+	measure 'Cancellation Rate %' = DIVIDE ( [Cancelled Flights], [Total Flights] )
+		formatString: 0.00%
+		displayFolder: 2 KPIs
+
+	measure 'Diversion Rate %' = DIVIDE ( [Diverted Flights], [Total Flights] )
+		formatString: 0.00%
+		displayFolder: 2 KPIs
+
+	measure 'Avg Arrival Delay (min)' = CALCULATE ( AVERAGE ( Flights[arr_delay] ), Flights[operated] = 1 )
+		formatString: 0.0
+		displayFolder: 2 KPIs
+
+	measure 'Avg Departure Delay (min)' = CALCULATE ( AVERAGE ( Flights[dep_delay] ), Flights[operated] = 1 )
+		formatString: 0.0
+		displayFolder: 2 KPIs
+
+	measure 'Avg Delay When Late (min)' = CALCULATE ( AVERAGE ( Flights[arr_delay] ), Flights[is_delayed] = 1 )
+		formatString: 0.0
+		displayFolder: 2 KPIs
+
+	measure 'Carrier' = SUM ( Flights[carrier_delay] )
+		formatString: #,0
+		displayFolder: 3 Delay causes
+
+	measure 'Weather' = SUM ( Flights[weather_delay] )
+		formatString: #,0
+		displayFolder: 3 Delay causes
+
+	measure 'NAS (air traffic)' = SUM ( Flights[nas_delay] )
+		formatString: #,0
+		displayFolder: 3 Delay causes
+
+	measure 'Security' = SUM ( Flights[security_delay] )
+		formatString: #,0
+		displayFolder: 3 Delay causes
+
+	measure 'Late aircraft' = SUM ( Flights[late_aircraft_delay] )
+		formatString: #,0
+		displayFolder: 3 Delay causes
+
+	measure 'Total Delay (min)' = SUM ( Flights[total_cause_delay] )
+		formatString: #,0
+		displayFolder: 3 Delay causes
+
+	measure 'Late Aircraft Share %' = DIVIDE ( [Late aircraft], [Total Delay (min)] )
+		formatString: 0.0%
+		displayFolder: 3 Delay causes
+
+	measure 'OTP % (All Airlines)' = CALCULATE ( [OTP %], REMOVEFILTERS ( Flights[carrier], Flights[carrier_name] ) )
+		formatString: 0.0%
+		displayFolder: 4 Comparisons
+
+	measure 'OTP vs Average (pts)' = ( [OTP %] - [OTP % (All Airlines)] ) * 100
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 4 Comparisons
+
+	measure 'Airline OTP Rank' = IF ( HASONEVALUE ( Flights[carrier_name] ), RANKX ( ALLSELECTED ( Flights[carrier_name] ), [OTP %], , DESC, DENSE ) )
+		formatString: 0
+		displayFolder: 4 Comparisons
+
+	measure 'Route Flights (200+)' = VAR n = [Total Flights] RETURN IF ( n >= 200, n )
+		formatString: #,0
+		displayFolder: 4 Comparisons
+
+	measure 'Route OTP %' = IF ( [Total Flights] >= 200, [OTP %] )
+		formatString: 0.0%
+		displayFolder: 4 Comparisons
+
+	measure 'Route Avg Delay (min)' = IF ( [Total Flights] >= 200, [Avg Arrival Delay (min)] )
+		formatString: 0.0
+		displayFolder: 4 Comparisons
+
+	measure 'Cancellations' = VAR c = [Cancelled Flights] RETURN IF ( c > 0, c )
+		formatString: #,0
+		displayFolder: 4 Comparisons
+
+	measure 'OTP % Prev Month' = CALCULATE ( [OTP %], DATEADD ( Dates[Date], -1, MONTH ) )
+		formatString: 0.0%
+		displayFolder: 5 Time
+
+	measure 'OTP % MoM Change (pts)' = VAR prev = [OTP % Prev Month] RETURN IF ( NOT ISBLANK ( prev ), ( [OTP %] - prev ) * 100 )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 5 Time
+
+	measure 'Morning Delay Rate %' = CALCULATE ( [Delay Rate %], Flights[dep_hour] >= 6, Flights[dep_hour] <= 9 )
+		formatString: 0.0%
+		displayFolder: 5 Time
+
+	measure 'Evening Delay Rate %' = CALCULATE ( [Delay Rate %], Flights[dep_hour] >= 18 )
+		formatString: 0.0%
+		displayFolder: 5 Time
+
+	measure 'Evening vs Morning Uplift %' = DIVIDE ( [Evening Delay Rate %], [Morning Delay Rate %] ) - 1
+		formatString: +0%;-0%;0%
+		displayFolder: 5 Time
+
+	measure 'Selected Airline Label' = IF ( ISFILTERED ( Flights[carrier_name] ), SELECTEDVALUE ( Flights[carrier_name], "Multiple airlines" ), "All airlines" )
+		displayFolder: 6 Text
+
+	measure 'Insight - Time of Day' = "Flights after 6 PM are " & FORMAT ( [Evening vs Morning Uplift %], "0%" ) & " more likely to be late than 6-9 AM flights"
+		displayFolder: 6 Text
+
+	measure 'Insight - Late Aircraft' = "Late-arriving aircraft cause " & FORMAT ( [Late Aircraft Share %], "0%" ) & " of all delay minutes"
+		displayFolder: 6 Text
+
+	measure 'Insight - Worst Airport' = VAR t = TOPN ( 1, VALUES ( Flights[origin] ), [OTP %], ASC ) RETURN "Least reliable airport: " & CONCATENATEX ( t, Flights[origin], ", " ) & " (" & FORMAT ( CALCULATE ( [OTP %], t ), "0.0%" ) & " on time)"
+		displayFolder: 6 Text
+
+	column Placeholder
+		dataType: int64
+		isHidden
+		isNameInferred
+		summarizeBy: none
+		sourceColumn: [Placeholder]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Placeholder", 0 )

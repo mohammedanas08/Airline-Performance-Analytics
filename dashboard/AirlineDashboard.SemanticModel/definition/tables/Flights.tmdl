@@ -1,0 +1,204 @@
+table Flights
+
+	column flight_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: flight_date
+
+	column carrier
+		dataType: string
+		summarizeBy: none
+		sourceColumn: carrier
+
+	column origin
+		dataType: string
+		summarizeBy: none
+		sourceColumn: origin
+
+	column dest
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dest
+
+	column dep_delay
+		dataType: double
+		summarizeBy: none
+		sourceColumn: dep_delay
+
+	column arr_delay
+		dataType: double
+		summarizeBy: none
+		sourceColumn: arr_delay
+
+	column cancelled
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: cancelled
+
+	column diverted
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: diverted
+
+	column distance
+		dataType: double
+		summarizeBy: none
+		sourceColumn: distance
+
+	column carrier_delay
+		dataType: double
+		summarizeBy: none
+		sourceColumn: carrier_delay
+
+	column weather_delay
+		dataType: double
+		summarizeBy: none
+		sourceColumn: weather_delay
+
+	column nas_delay
+		dataType: double
+		summarizeBy: none
+		sourceColumn: nas_delay
+
+	column security_delay
+		dataType: double
+		summarizeBy: none
+		sourceColumn: security_delay
+
+	column late_aircraft_delay
+		dataType: double
+		summarizeBy: none
+		sourceColumn: late_aircraft_delay
+
+	column year
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: year
+
+	column month
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: month
+
+	column month_name
+		dataType: string
+		sortByColumn: month
+		summarizeBy: none
+		sourceColumn: month_name
+
+	column weekday
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: weekday
+
+	column weekday_name
+		dataType: string
+		sortByColumn: weekday
+		summarizeBy: none
+		sourceColumn: weekday_name
+
+	column season
+		dataType: string
+		summarizeBy: none
+		sourceColumn: season
+
+	column dep_hour
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: dep_hour
+
+	column time_of_day
+		dataType: string
+		summarizeBy: none
+		sourceColumn: time_of_day
+
+	column route
+		dataType: string
+		summarizeBy: none
+		sourceColumn: route
+
+	column operated
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: operated
+
+	column is_delayed
+		dataType: double
+		summarizeBy: none
+		sourceColumn: is_delayed
+
+	column total_cause_delay
+		dataType: double
+		summarizeBy: none
+		sourceColumn: total_cause_delay
+
+	column cancellation_reason
+		dataType: string
+		summarizeBy: none
+		sourceColumn: cancellation_reason
+
+	column distance_group
+		dataType: string
+		summarizeBy: none
+		sourceColumn: distance_group
+
+	column carrier_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: carrier_name
+
+	column origin_airport_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: origin_airport_name
+
+	column origin_city
+		dataType: string
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: origin_city
+
+	column origin_state
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: origin_state
+
+	column origin_lat
+		dataType: double
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: origin_lat
+
+	column origin_lon
+		dataType: double
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: origin_lon
+
+	column dest_city
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dest_city
+
+	column dest_lat
+		dataType: double
+		summarizeBy: none
+		sourceColumn: dest_lat
+
+	column dest_lon
+		dataType: double
+		summarizeBy: none
+		sourceColumn: dest_lon
+
+	partition Flights = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFile), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Removed = Table.RemoveColumns(Promoted, {"crs_dep_time", "dep_time", "crs_arr_time", "arr_time", "cancellation_code"}),
+				    Typed = Table.TransformColumnTypes(Removed, {{"flight_date", type date}, {"carrier", type text}, {"origin", type text}, {"dest", type text}, {"dep_delay", type number}, {"arr_delay", type number}, {"cancelled", Int64.Type}, {"diverted", Int64.Type}, {"distance", type number}, {"carrier_delay", type number}, {"weather_delay", type number}, {"nas_delay", type number}, {"security_delay", type number}, {"late_aircraft_delay", type number}, {"year", Int64.Type}, {"month", Int64.Type}, {"month_name", type text}, {"weekday", Int64.Type}, {"weekday_name", type text}, {"season", type text}, {"dep_hour", Int64.Type}, {"time_of_day", type text}, {"route", type text}, {"operated", Int64.Type}, {"is_delayed", type number}, {"total_cause_delay", type number}, {"cancellation_reason", type text}, {"distance_group", type text}, {"carrier_name", type text}, {"origin_airport_name", type text}, {"origin_city", type text}, {"origin_state", type text}, {"origin_lat", type number}, {"origin_lon", type number}, {"dest_city", type text}, {"dest_lat", type number}, {"dest_lon", type number}}, "en-US")
+				in
+				    Typed

@@ -1,0 +1,3 @@
+expression DataFile = "C:\Users\moham\Desktop\pro\airline-analytics\data\processed\flights_clean.csv" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+	annotation PBI_ResultType = Text

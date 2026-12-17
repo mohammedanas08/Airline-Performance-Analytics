@@ -1,0 +1,52 @@
+{
+  "name": "Airline Analytics",
+  "dataColors": [
+    "#257de0",
+    "#f47230",
+    "#00b894",
+    "#f2a600",
+    "#ee7fac",
+    "#008a17",
+    "#6a4ce2",
+    "#ec4647"
+  ],
+  "background": "#ffffff",
+  "foreground": "#191919",
+  "tableAccent": "#257de0",
+  "good": "#0aac23",
+  "neutral": "#fbb315",
+  "bad": "#dc3c3d",
+  "maximum": "#0e3d7e",
+  "center": "#519ced",
+  "minimum": "#cce3fd",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI Semibold", "fontSize": 13, "color": "#191919" },
+    "header": { "fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#191919" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#666666" },
+    "callout": { "fontFace": "Segoe UI Semibold", "fontSize": 28, "color": "#191919" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#ffffff" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#e7e7e7" } }, "radius": 8 }],
+        "dropShadow": [{ "show": false }],
+        "padding": [{ "top": 12, "bottom": 12, "left": 12, "right": 12 }],
+        "valueAxis": [{ "gridlineColor": { "solid": { "color": "#e7e7e7" } }, "gridlineThickness": 1, "labelColor": { "solid": { "color": "#666666" } } }],
+        "categoryAxis": [{ "labelColor": { "solid": { "color": "#666666" } } }],
+        "legend": [{ "labelColor": { "solid": { "color": "#666666" } }, "position": "Top" }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#f9f9f9" } }, "transparency": 0 }],
+        "outspace": [{ "color": { "solid": { "color": "#f9f9f9" } } }]
+      }
+    },
+    "lineChart": {
+      "*": {
+        "lineStyles": [{ "strokeWidth": 2, "showMarker": true, "markerSize": 4 }]
+      }
+    }
+  }
+}

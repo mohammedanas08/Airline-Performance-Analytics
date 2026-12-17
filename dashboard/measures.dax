@@ -1,0 +1,155 @@
+// =====================================================================
+// Airline Performance Analytics: DAX for Power BI
+// Table names assume you renamed the imported CSV table to  Flights
+// and created the Dates table below. See POWER_BI_GUIDE.md.
+//
+// How to add a measure: Home > New measure, paste ONE block (name = formula),
+// press Enter. Put all measures in a "_Measures" table to keep them tidy
+// (Home > Enter data > name it _Measures > Load, then set each measure's
+// Home table to _Measures).
+// =====================================================================
+
+
+// ---------------------------------------------------------------------
+// 1. DATE TABLE  (Modeling > New table)
+// ---------------------------------------------------------------------
+Dates =
+ADDCOLUMNS (
+    CALENDAR ( MIN ( Flights[flight_date] ), MAX ( Flights[flight_date] ) ),
+    "Year", YEAR ( [Date] ),
+    "Month No", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM" ),
+    "Year-Month", FORMAT ( [Date], "YYYY-MM" ),
+    "Quarter", "Q" & QUARTER ( [Date] ),
+    "Weekday No", WEEKDAY ( [Date], 2 ),          // 1 = Monday
+    "Weekday", FORMAT ( [Date], "ddd" ),
+    "Is Weekend", IF ( WEEKDAY ( [Date], 2 ) >= 6, "Weekend", "Weekday" )
+)
+// Then: select Dates > Table tools > Mark as date table (column: Date)
+//       Sort "Month" by "Month No", "Weekday" by "Weekday No"
+//       Model view: drag Dates[Date] onto Flights[flight_date] (1-to-many)
+
+
+// ---------------------------------------------------------------------
+// 2. VOLUME
+// ---------------------------------------------------------------------
+Total Flights = COUNTROWS ( Flights )
+
+Operated Flights = SUM ( Flights[operated] )
+
+Delayed Flights =
+CALCULATE ( COUNTROWS ( Flights ), Flights[is_delayed] = 1 )
+
+On-Time Flights = [Operated Flights] - [Delayed Flights]
+
+Cancelled Flights = SUM ( Flights[cancelled] )
+
+Diverted Flights = SUM ( Flights[diverted] )
+
+
+// ---------------------------------------------------------------------
+// 3. CORE KPIs   (format the % ones as Percentage, 1 decimal)
+// ---------------------------------------------------------------------
+OTP % = DIVIDE ( [On-Time Flights], [Operated Flights] )
+
+Delay Rate % = DIVIDE ( [Delayed Flights], [Operated Flights] )
+
+Cancellation Rate % = DIVIDE ( [Cancelled Flights], [Total Flights] )
+
+Diversion Rate % = DIVIDE ( [Diverted Flights], [Total Flights] )
+
+Avg Arrival Delay (min) =
+CALCULATE ( AVERAGE ( Flights[arr_delay] ), Flights[operated] = 1 )
+
+Avg Departure Delay (min) =
+CALCULATE ( AVERAGE ( Flights[dep_delay] ), Flights[operated] = 1 )
+
+// Average delay counting only the flights that were actually late
+Avg Delay When Late (min) =
+CALCULATE ( AVERAGE ( Flights[arr_delay] ), Flights[is_delayed] = 1 )
+
+
+// ---------------------------------------------------------------------
+// 4. DELAY CAUSES (minutes)
+// ---------------------------------------------------------------------
+Carrier Delay (min)       = SUM ( Flights[carrier_delay] )
+Weather Delay (min)       = SUM ( Flights[weather_delay] )
+NAS Delay (min)           = SUM ( Flights[nas_delay] )
+Security Delay (min)      = SUM ( Flights[security_delay] )
+Late Aircraft Delay (min) = SUM ( Flights[late_aircraft_delay] )
+
+Total Delay (min) = SUM ( Flights[total_cause_delay] )
+
+Late Aircraft Share % = DIVIDE ( [Late Aircraft Delay (min)], [Total Delay (min)] )
+
+
+// ---------------------------------------------------------------------
+// 5. COMPARISONS
+// ---------------------------------------------------------------------
+// OTP across all airlines (ignores the airline filter but keeps date/airport filters)
+OTP % (All Airlines) =
+CALCULATE ( [OTP %], REMOVEFILTERS ( Flights[carrier], Flights[carrier_name] ) )
+
+OTP vs Average (pts) = ( [OTP %] - [OTP % (All Airlines)] ) * 100
+
+Airline OTP Rank =
+IF (
+    HASONEVALUE ( Flights[carrier_name] ),
+    RANKX ( ALLSELECTED ( Flights[carrier_name] ), [OTP %], , DESC, DENSE )
+)
+
+Airport OTP Rank (worst = 1) =
+IF (
+    HASONEVALUE ( Flights[origin] ),
+    RANKX ( ALLSELECTED ( Flights[origin] ), [OTP %], , ASC, DENSE )
+)
+
+
+// ---------------------------------------------------------------------
+// 6. TIME INTELLIGENCE  (needs the Dates table + relationship)
+// ---------------------------------------------------------------------
+OTP % Prev Month =
+CALCULATE ( [OTP %], DATEADD ( Dates[Date], -1, MONTH ) )
+
+OTP % MoM Change (pts) =
+VAR prev = [OTP % Prev Month]
+RETURN IF ( NOT ISBLANK ( prev ), ( [OTP %] - prev ) * 100 )
+
+Flights Prev Month =
+CALCULATE ( [Total Flights], DATEADD ( Dates[Date], -1, MONTH ) )
+
+
+// ---------------------------------------------------------------------
+// 7. TIME-OF-DAY INSIGHT
+// ---------------------------------------------------------------------
+Morning Delay Rate % =
+CALCULATE ( [Delay Rate %], Flights[dep_hour] >= 6, Flights[dep_hour] <= 9 )
+
+Evening Delay Rate % =
+CALCULATE ( [Delay Rate %], Flights[dep_hour] >= 18 )
+
+Evening vs Morning Uplift % =
+DIVIDE ( [Evening Delay Rate %], [Morning Delay Rate %] ) - 1
+
+
+// ---------------------------------------------------------------------
+// 8. DYNAMIC TEXT (use in Card / text box "Title > fx")
+// ---------------------------------------------------------------------
+Selected Airline Label =
+IF (
+    ISFILTERED ( Flights[carrier_name] ),
+    SELECTEDVALUE ( Flights[carrier_name], "Multiple airlines" ),
+    "All airlines"
+)
+
+Insight - Time of Day =
+"Evening flights (after 6 PM) are "
+    & FORMAT ( [Evening vs Morning Uplift %], "0%" )
+    & " more likely to be delayed than 6–9 AM flights."
+
+Insight - Late Aircraft =
+"Late-arriving aircraft cause "
+    & FORMAT ( [Late Aircraft Share %], "0%" )
+    & " of all delay minutes."
+
+Data Note = "Sample data: synthetic flights in BTS format, for practice only"

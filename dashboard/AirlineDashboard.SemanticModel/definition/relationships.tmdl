@@ -1,0 +1,3 @@
+relationship Flights_Dates
+	fromColumn: Flights.flight_date
+	toColumn: Dates.Date
